@@ -204,12 +204,18 @@
     </div>
 
     <div class="field" id="splitField" style="display:none;">
+      <label>Split Mode</label>
+      <div class="chip-group" id="modeChips" style="margin-bottom:12px;">
+        <div class="chip" data-mode="4">4-Day Split</div>
+        <div class="chip" data-mode="3">3-Day Split (merged legs)</div>
+      </div>
       <label>Split Day</label>
       <div class="chip-group" id="splitChips">
         <div class="chip" data-split="Upper A">Upper A</div>
         <div class="chip" data-split="Upper B">Upper B</div>
         <div class="chip" data-split="Lower A">Lower A</div>
         <div class="chip" data-split="Lower B">Lower B</div>
+        <div class="chip" data-split="Legs" style="display:none;">Legs</div>
       </div>
     </div>
 
@@ -331,7 +337,8 @@ const DEFAULT_EXERCISES = [
   {name:'Tricep Extension', weight:48, increment:2.5, query:'tricep pushdown form', day:'Upper B', rest:60},
   {name:'Hammer Curl', weight:0, increment:2.5, query:'hammer curl dumbbell form', day:'Upper B', rest:60},
 
-  {name:'Leg Press', weight:103, increment:5, query:'leg press machine proper form', day:'Lower A', rest:120},
+  {name:'Leg Press (Left)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
+  {name:'Leg Press (Right)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
   {name:'Leg Extension', weight:55, increment:5, query:'leg extension machine form', day:'Lower A', rest:60},
   {name:'Walking Lunges', weight:0, increment:2.5, query:'dumbbell walking lunges form', day:'Lower A', rest:90},
   {name:'Hip Thrust', weight:0, increment:5, query:'hip thrust machine form', day:'Lower A', rest:90},
@@ -398,6 +405,7 @@ function escapeHtml(s){ const div=document.createElement('div'); div.textContent
 let weekDates = getWeekDates();
 let selectedType = null;
 let selectedSplit = null;
+let splitMode = localStorage.getItem('tl_splitMode') || '4';
 let entriesCache = {};
 let baseline = {};
 let memorySessions = {}; // works even when window.storage backend is down
@@ -553,6 +561,30 @@ function setChip(val){
   }
 }
 
+function setSplitMode(mode){
+  splitMode = mode;
+  localStorage.setItem('tl_splitMode', mode);
+  document.querySelectorAll('#modeChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.mode === mode));
+
+  const lowerA = document.querySelector('#splitChips .chip[data-split="Lower A"]');
+  const lowerB = document.querySelector('#splitChips .chip[data-split="Lower B"]');
+  const legs = document.querySelector('#splitChips .chip[data-split="Legs"]');
+
+  if(mode === '3'){
+    lowerA.style.display = 'none';
+    lowerB.style.display = 'none';
+    legs.style.display = '';
+    if(selectedSplit === 'Lower A' || selectedSplit === 'Lower B'){ selectedSplit = null; }
+  } else {
+    lowerA.style.display = '';
+    lowerB.style.display = '';
+    legs.style.display = 'none';
+    if(selectedSplit === 'Legs'){ selectedSplit = null; }
+  }
+  document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.split === selectedSplit));
+  if(!selectedSplit){ document.getElementById('exSection').style.display = 'none'; }
+}
+
 function setSplit(val){
   selectedSplit = val;
   document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.split === val));
@@ -564,7 +596,14 @@ function renderExerciseList(savedExercises){
   const list = document.getElementById('exList');
   list.innerHTML = '';
   try{
-    const filtered = selectedSplit ? DEFAULT_EXERCISES.filter(e=> e.day === selectedSplit) : DEFAULT_EXERCISES;
+    let filtered;
+    if(selectedSplit === 'Legs'){
+      filtered = DEFAULT_EXERCISES.filter(e=> e.day === 'Lower A' || e.day === 'Lower B');
+    } else if(selectedSplit){
+      filtered = DEFAULT_EXERCISES.filter(e=> e.day === selectedSplit);
+    } else {
+      filtered = DEFAULT_EXERCISES;
+    }
     if(filtered.length === 0){
       list.innerHTML = '<div class="empty">No exercises found for this split day</div>';
       return;
@@ -759,6 +798,8 @@ async function renderHistory(){
 
 document.querySelectorAll('#typeChips .chip').forEach(chip=>{ chip.onclick = ()=> setChip(chip.dataset.val); });
 document.querySelectorAll('#splitChips .chip').forEach(chip=>{ chip.onclick = ()=> setSplit(chip.dataset.split); });
+document.querySelectorAll('#modeChips .chip').forEach(chip=>{ chip.onclick = ()=> setSplitMode(chip.dataset.mode); });
+setSplitMode(splitMode); // apply saved preference on load
 
 document.getElementById('logForm').onsubmit = async (e)=>{
   e.preventDefault();

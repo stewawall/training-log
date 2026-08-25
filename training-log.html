@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Training Log</title>
+<style>
+  :root{
+    --ink:#1c1c1a;
+    --paper:#f4f2ec;
+    --paper-dim:#e9e6dc;
+    --rule:#c9c4b4;
+    --amber:#c97a2b;
+    --green:#4a6741;
+    --red:#a83c32;
+    --font-display: 'Arial Narrow', Arial, sans-serif;
+    --font-mono: 'SF Mono', 'Menlo', 'Consolas', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--ink);
+    font-family:var(--font-mono);
+    color:var(--ink);
+    min-height:100vh;
+    padding:18px 12px 60px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sheet{
+    max-width:520px;
+    margin:0 auto;
+    background:var(--paper);
+    border-radius:2px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.5);
+    overflow:hidden;
+  }
+  header{
+    padding:22px 20px 16px;
+    border-bottom:3px solid var(--ink);
+  }
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--amber);
+    font-weight:600;
+    margin-bottom:4px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:-0.01em;
+    text-transform:uppercase;
+    line-height:1;
+  }
+  .sub{ font-size:12px; color:#6b6858; margin-top:6px; }
+
+  .week-strip{ display:grid; grid-template-columns:repeat(7,1fr); border-bottom:1px solid var(--rule); }
+  .day-cell{ text-align:center; padding:10px 2px; border-right:1px solid var(--rule); cursor:pointer; }
+  .day-cell:last-child{border-right:none;}
+  .day-cell .d{ font-family:var(--font-display); font-size:11px; letter-spacing:0.05em; color:#8a8672; text-transform:uppercase; }
+  .day-cell .mark{margin-top:5px; font-size:16px;}
+  .day-cell.today .d{color:var(--amber); font-weight:600;}
+  .day-cell.logged .mark{color:var(--green);}
+
+  form{padding:18px 20px 8px;}
+  .field{margin-bottom:14px;}
+  label{
+    display:block; font-family:var(--font-display); font-size:11px; letter-spacing:0.1em;
+    text-transform:uppercase; color:#6b6858; margin-bottom:6px;
+  }
+  select, input[type=text], input[type=number], textarea{
+    width:100%; font-family:var(--font-mono); font-size:14px; padding:9px 10px;
+    background:#fff; border:1px solid var(--rule); border-radius:2px; color:var(--ink);
+  }
+  textarea{resize:vertical; min-height:56px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+  .chip-group{display:flex; gap:8px; flex-wrap:wrap;}
+  .chip{
+    font-family:var(--font-display); font-size:12px; letter-spacing:0.03em; padding:8px 14px;
+    border:1px solid var(--rule); border-radius:20px; background:#fff; cursor:pointer;
+    text-transform:uppercase; user-select:none;
+  }
+  .chip.active{ background:var(--ink); color:var(--paper); border-color:var(--ink); }
+
+  .ex-section{ border-top:3px solid var(--ink); margin-top:16px; padding-top:14px; }
+  .ex-section h2{
+    font-family:var(--font-display); font-size:13px; letter-spacing:0.1em; text-transform:uppercase;
+    color:#6b6858; margin-bottom:10px; font-weight:600;
+  }
+  .ex-card{ background:#fff; border:1px solid var(--rule); border-radius:3px; padding:12px 12px 10px; margin-bottom:10px; }
+  .hiit-card{ background:#fff; border:1px solid var(--rule); border-radius:3px; padding:12px 12px 10px; margin-bottom:10px; }
+  .ex-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
+  .ex-name{ font-family:var(--font-display); font-weight:600; font-size:14px; letter-spacing:0.01em; }
+  .ex-target{ font-size:11px; color:#8a8672; margin-top:2px; }
+  .ex-demo{
+    font-size:10px; letter-spacing:0.05em; text-transform:uppercase; color:var(--amber);
+    text-decoration:none; border:1px solid var(--amber); border-radius:12px; padding:5px 9px;
+    white-space:nowrap; flex-shrink:0;
+  }
+  .ex-inputs{ display:grid; grid-template-columns:70px 1fr 1fr 1fr; gap:6px; align-items:center; }
+  .ex-inputs label.mini{ font-size:9px; color:#a89f8a; margin-bottom:3px; text-align:center; display:block; }
+  .ex-inputs input{ text-align:center; padding:8px 4px; font-size:13px; }
+  .ex-flag{ margin-top:8px; font-size:11px; padding:6px 8px; border-radius:2px; display:none; }
+  .ex-flag.up{ background:#eaf1e6; color:var(--green); display:block; }
+  .ex-flag.hold{ background:#f0eee5; color:#8a8672; display:block; }
+  .rest-timer{
+    margin-top:8px; padding:8px 10px; border-radius:2px; display:none;
+    background:#fbf1e6; align-items:center; justify-content:space-between;
+  }
+  .rest-timer.active{ display:flex; }
+  .rest-timer.done{ background:#eaf1e6; }
+  .rest-timer .timer-label{ font-size:10px; letter-spacing:0.05em; text-transform:uppercase; color:#8a8672; }
+  .rest-timer .timer-display{
+    font-family:var(--font-display); font-weight:600; font-size:20px; color:var(--amber); letter-spacing:0.02em;
+  }
+  .rest-timer.done .timer-display{ color:var(--green); }
+  .rest-timer .timer-reset{
+    font-size:10px; text-transform:uppercase; letter-spacing:0.05em; background:none; border:1px solid var(--rule);
+    border-radius:12px; padding:4px 10px; color:#6b6858; font-family:var(--font-mono); cursor:pointer;
+  }
+
+  .save-btn{
+    width:100%; font-family:var(--font-display); font-weight:600; font-size:15px; letter-spacing:0.05em;
+    text-transform:uppercase; padding:14px; background:var(--amber); color:#fff; border:none;
+    border-radius:2px; margin-top:14px; cursor:pointer;
+  }
+  .save-btn:disabled{background:#ccc7b5;}
+  .status{ text-align:center; font-size:11px; color:#8a8672; padding:8px 0 4px; min-height:18px; }
+
+  .history{ border-top:3px solid var(--ink); padding:18px 20px 22px; }
+  .history h2{
+    font-family:var(--font-display); font-size:13px; letter-spacing:0.1em; text-transform:uppercase;
+    margin-bottom:12px; color:#6b6858; font-weight:600;
+  }
+  .entry{ padding:10px 0; border-bottom:1px solid var(--rule); }
+  .entry:last-child{ border-bottom:none; }
+  .entry-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .entry-date{ font-family:var(--font-display); font-size:12px; font-weight:600; }
+  .entry-type{ font-size:11px; color:var(--amber); text-transform:uppercase; }
+  .entry-note{ font-size:12px; color:#4a4838; margin-top:3px; white-space:pre-wrap; }
+  .entry-ex{ font-size:11px; color:#6b6858; margin-top:5px; line-height:1.6; }
+  .entry-ex .up-tag{ color:var(--green); font-weight:600; }
+  .entry-del{
+    font-size:11px; color:#a89f8a; background:none; border:none; cursor:pointer; padding:4px 6px;
+    text-transform:uppercase; letter-spacing:0.05em; font-family:var(--font-mono); flex-shrink:0;
+  }
+  .empty{ font-size:12px; color:#a89f8a; text-align:center; padding:20px 0; }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <header>
+    <div class="eyebrow">Training Log</div>
+    <h1>This Week</h1>
+    <div class="sub" id="weekRange">—</div>
+    <div id="phaseBanner" style="margin-top:10px; padding:8px 10px; background:var(--paper-dim); border-radius:2px; font-size:11px; line-height:1.5;"></div>
+    <div style="display:flex; gap:8px; margin-top:10px;">
+      <button type="button" id="exportBtn" style="flex:1; font-family:var(--font-display); font-weight:600; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; padding:9px; background:var(--ink); color:var(--paper); border:none; border-radius:2px; cursor:pointer;">⬇ Export Backup</button>
+      <button type="button" id="importBtn" style="flex:1; font-family:var(--font-display); font-weight:600; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; padding:9px; background:#fff; color:var(--ink); border:1px solid var(--ink); border-radius:2px; cursor:pointer;">⬆ Import Backup</button>
+      <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+    </div>
+    <div id="exportStatus" style="font-size:10px; color:#8a8672; text-align:center; margin-top:6px; min-height:14px;"></div>
+  </header>
+
+  <div class="week-strip" id="weekStrip"></div>
+
+  <form id="logForm">
+    <div class="field">
+      <label>Day</label>
+      <select id="dayPicker"></select>
+    </div>
+
+    <div class="field">
+      <label>Weight this morning (kg)</label>
+      <input type="number" step="0.1" id="bodyWeight" placeholder="e.g. 93.4">
+    </div>
+
+    <div class="field">
+      <label>Session</label>
+      <div class="chip-group" id="typeChips">
+        <div class="chip" data-val="Lift">Lift</div>
+        <div class="chip" data-val="Lift + Intervals">Lift + Intervals</div>
+        <div class="chip" data-val="Rest">Rest</div>
+        <div class="chip" data-val="Missed">Missed</div>
+      </div>
+    </div>
+
+    <div class="field" id="splitField" style="display:none;">
+      <label>Split Mode</label>
+      <div class="chip-group" id="modeChips" style="margin-bottom:12px;">
+        <div class="chip" data-mode="4">4-Day Split</div>
+        <div class="chip" data-mode="3">3-Day Split (merged legs)</div>
+      </div>
+      <label>Split Day</label>
+      <div class="chip-group" id="splitChips">
+        <div class="chip" data-split="Upper A">Upper A</div>
+        <div class="chip" data-split="Upper B">Upper B</div>
+        <div class="chip" data-split="Lower A">Lower A</div>
+        <div class="chip" data-split="Lower B">Lower B</div>
+        <div class="chip" data-split="Legs" style="display:none;">Legs</div>
+      </div>
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label>Felt like</label>
+        <select id="rpe">
+          <option value="">—</option>
+          <option>Strong</option>
+          <option>Normal</option>
+          <option>Tough</option>
+          <option>Beat up</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sleep last night</label>
+        <select id="sleep">
+          <option value="">—</option>
+          <option>&lt;6h</option>
+          <option>6–7.5h</option>
+          <option>7.5–9h</option>
+          <option>9h+</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="exSection" class="ex-section" style="display:none;">
+      <h2>Exercises — 3 sets, target 12 reps. Hit 12/12/12 and I'll bump the weight next time.</h2>
+      <div id="exList"></div>
+    </div>
+
+    <div id="hiitSection" class="ex-section" style="display:none;">
+      <h2>Intervals — 20s hard / 40s easy, 8–10 rounds</h2>
+      <div class="hiit-card ex-card-style">
+        <div class="row2">
+          <div class="field">
+            <label>Machine</label>
+            <select id="hiitMachine">
+              <option value="">—</option>
+              <option>Bike</option>
+              <option>Rower</option>
+              <option>Ski Erg</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Rounds completed</label>
+            <input type="number" id="hiitRounds" placeholder="8–10">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Work (sec)</label>
+            <input type="number" id="hiitWork" placeholder="20">
+          </div>
+          <div class="field">
+            <label>Rest (sec)</label>
+            <input type="number" id="hiitRest" placeholder="40">
+          </div>
+        </div>
+        <div class="field">
+          <label>Effort</label>
+          <select id="hiitEffort">
+            <option value="">—</option>
+            <option>Could push harder</option>
+            <option>Right at max</option>
+            <option>Had to cut short</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:14px;">
+      <label>Notes</label>
+      <textarea id="notes" placeholder="Anything else worth remembering"></textarea>
+    </div>
+
+    <button type="submit" class="save-btn" id="saveBtn">Save Session</button>
+    <div class="status" id="status"></div>
+    <div id="fallbackBackup" style="display:none; margin-top:8px;">
+      <button type="button" id="copyFallbackBtn" style="width:100%; font-family:var(--font-display); font-weight:600; font-size:13px; letter-spacing:0.03em; text-transform:uppercase; padding:12px; background:var(--red); color:#fff; border:none; border-radius:2px; cursor:pointer;">Copy Session as Text (backup)</button>
+      <div style="font-size:10px; color:#8a8672; text-align:center; margin-top:6px;">Storage isn't saving right now — copy this and paste it in Notes so nothing's lost. We'll re-enter it once storage is back.</div>
+    </div>
+  </form>
+
+  <div class="history">
+    <h2>Recent Entries</h2>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+window.addEventListener('error', function(e){
+  console.error('Training log error:', e.message, e.filename, e.lineno);
+});
+window.addEventListener('unhandledrejection', function(e){
+  console.error('Training log unhandled rejection:', e.reason);
+});
+
+const PLAN = {
+  Sat:'Lift + Intervals', Sun:'Lift', Mon:'Rest', Tue:'Rest',
+  Wed:'Lift + Intervals', Thu:'Lift', Fri:'Rest'
+};
+
+const DEFAULT_EXERCISES = [
+  {name:'Shoulder Press', weight:23, increment:2.5, query:'shoulder press machine form', day:'Upper A', rest:90},
+  {name:'Lateral Raise', weight:0, increment:1, query:'lateral raise cable or dumbbell form', day:'Upper A', rest:60},
+  {name:'Lat Pulldown', weight:60, increment:2.5, query:'lat pulldown proper form', day:'Upper A', rest:90},
+  {name:'Face Pull', weight:0, increment:2.5, query:'face pull cable form', day:'Upper A', rest:60},
+  {name:'Bicep Curl', weight:30, increment:2.5, query:'cable bicep curl form', day:'Upper A', rest:60},
+  {name:'Overhead Tricep Extension', weight:0, increment:2.5, query:'overhead tricep extension cable form', day:'Upper A', rest:60},
+
+  {name:'Chest Press', weight:48, increment:2.5, query:'chest press machine form', day:'Upper B', rest:90},
+  {name:'Incline Chest Press', weight:0, increment:2.5, query:'incline chest press dumbbell form', day:'Upper B', rest:90},
+  {name:'Seated Row', weight:60, increment:2.5, query:'seated cable row form', day:'Upper B', rest:90},
+  {name:'Pec Deck', weight:62, increment:2.5, query:'pec deck fly machine form', day:'Upper B', rest:60},
+  {name:'Tricep Extension', weight:48, increment:2.5, query:'tricep pushdown form', day:'Upper B', rest:60},
+  {name:'Hammer Curl', weight:0, increment:2.5, query:'hammer curl dumbbell form', day:'Upper B', rest:60},
+
+  {name:'Leg Press (Left)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
+  {name:'Leg Press (Right)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
+  {name:'Leg Extension', weight:55, increment:5, query:'leg extension machine form', day:'Lower A', rest:60},
+  {name:'Walking Lunges', weight:0, increment:2.5, query:'dumbbell walking lunges form', day:'Lower A', rest:90},
+  {name:'Hip Thrust', weight:0, increment:5, query:'hip thrust machine form', day:'Lower A', rest:90},
+  {name:'Ab Crunch Machine', weight:0, increment:5, query:'ab crunch machine form', day:'Lower A', rest:60},
+
+  {name:'Leg Curl', weight:48, increment:2.5, query:'seated leg curl machine form', day:'Lower B', rest:60},
+  {name:'Calf Press', weight:62, increment:5, query:'calf press machine form', day:'Lower B', rest:60},
+  {name:'Glute Kickback', weight:0, increment:5, query:'glute kickback machine form', day:'Lower B', rest:60},
+  {name:'Hip Abduction', weight:0, increment:5, query:'hip abduction machine form', day:'Lower B', rest:60},
+  {name:'Ab Crunch Machine (B)', weight:0, increment:5, query:'ab crunch machine form', day:'Lower B', rest:60}
+];
+
+const PROGRAM_START = new Date('2026-08-17T00:00:00'); // Monday program start
+
+function demoUrl(q){ return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); }
+
+const PHASES = [
+  {name:'Phase 1: Cut', startWeek:1, endWeek:6, target:'94kg → ~91kg', cals:'1,900 / 1,750 kcal', protein:'195g min'},
+  {name:'Diet Break', startWeek:7, endWeek:7, target:'Maintain', cals:'~2,400 kcal (maintenance)', protein:'195g'},
+  {name:'Phase 1: Cut', startWeek:8, endWeek:13, target:'~91kg → 86.5–88kg', cals:'1,900 / 1,750 kcal', protein:'195g min'},
+  {name:'Diet Break', startWeek:14, endWeek:14, target:'Maintain', cals:'~2,250 kcal (maintenance)', protein:'195g'},
+  {name:'Phase 1: Cut', startWeek:15, endWeek:20, target:'~86.5kg → 83–85kg', cals:'1,900 / 1,750 kcal', protein:'195g min'},
+  {name:'Phase 2: Lean Growth', startWeek:21, endWeek:34, target:'83–85kg → ~87–89kg (more muscle)', cals:'2,150 / 2,000 kcal', protein:'200g min'},
+  {name:'Phase 3: Final Cut', startWeek:35, endWeek:46, target:'~87–89kg → 78–80kg, leanest', cals:'1,900 / 1,750 kcal', protein:'200g min'},
+  {name:'Buffer / Hold', startWeek:47, endWeek:52, target:'Hold condition before holiday', cals:'Maintenance', protein:'195g'}
+];
+
+function currentWeekNumber(){
+  const now = new Date();
+  const diffMs = now - PROGRAM_START;
+  const diffWeeks = Math.floor(diffMs / (1000*60*60*24*7)) + 1;
+  return diffWeeks;
+}
+
+function renderPhaseBanner(){
+  const week = currentWeekNumber();
+  const banner = document.getElementById('phaseBanner');
+  if(week < 1){
+    banner.textContent = `Program starts ${PROGRAM_START.toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'short'})} — Week 1`;
+    return;
+  }
+  const phase = PHASES.find(p=> week >= p.startWeek && week <= p.endWeek);
+  if(phase){
+    banner.innerHTML = `<strong>Week ${week} — ${phase.name}</strong><br>Target: ${phase.target}<br>${phase.cals} · ${phase.protein}`;
+  } else {
+    banner.textContent = `Week ${week} — beyond planned program, check in for next steps`;
+  }
+}
+
+function getWeekDates(){
+  const now = new Date();
+  const day = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((day + 6) % 7));
+  const dates = [];
+  for(let i=0;i<7;i++){ const d = new Date(monday); d.setDate(monday.getDate()+i); dates.push(d); }
+  return dates;
+}
+function fmtKey(d){ return d.toISOString().slice(0,10); }
+function fmtShort(d){ return DAY_NAMES[d.getDay()]; }
+function fmtLong(d){ return d.toLocaleDateString('en-GB',{weekday:'long', day:'numeric', month:'short'}); }
+function escapeHtml(s){ const div=document.createElement('div'); div.textContent=s; return div.innerHTML; }
+
+let weekDates = getWeekDates();
+let selectedType = null;
+let selectedSplit = null;
+let splitMode = '4'; // no localStorage available reliably in this sandboxed context — session default
+let entriesCache = {};
+let baseline = {};
+let memorySessions = {}; // works even when window.storage backend is down
+const USE_BACKEND_STORAGE = false; // backend is down — running on file-based save only
+
+async function loadBaseline(){
+  if(!USE_BACKEND_STORAGE){
+    baseline = {};
+    DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+    return;
+  }
+  try{
+    const r = await window.storage.get('baseline-weights');
+    if(r){ baseline = JSON.parse(r.value); }
+    else{
+      baseline = {};
+      DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+      await window.storage.set('baseline-weights', JSON.stringify(baseline));
+    }
+  }catch(e){
+    baseline = {};
+    DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+  }
+}
+async function withRetries(fn, attempts=4){
+  let lastErr;
+  const delays = [300, 800, 1800, 3500];
+  for(let i=0; i<attempts; i++){
+    try{
+      return await fn();
+    }catch(e){
+      lastErr = e;
+      console.error(`Storage attempt ${i+1} failed`, e);
+      if(i < attempts-1){
+        await new Promise(r=> setTimeout(r, delays[i] || 3500));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+async function saveBaseline(){
+  if(!USE_BACKEND_STORAGE) return;
+  await withRetries(()=> window.storage.set('baseline-weights', JSON.stringify(baseline)));
+}
+
+async function loadEntry(dateKey){
+  if(memorySessions[dateKey]) return memorySessions[dateKey];
+  if(!USE_BACKEND_STORAGE) return null;
+  try{ const r = await window.storage.get('session:'+dateKey); return r ? JSON.parse(r.value) : null; }
+  catch(e){ return null; }
+}
+async function saveEntry(dateKey, data){
+  if(!USE_BACKEND_STORAGE) return;
+  await withRetries(()=> window.storage.set('session:'+dateKey, JSON.stringify(data)));
+}
+async function deleteEntry(dateKey){
+  delete memorySessions[dateKey];
+  if(!USE_BACKEND_STORAGE) return;
+  try{ await window.storage.delete('session:'+dateKey); }catch(e){}
+}
+async function listAllEntries(){
+  const merged = {};
+  if(USE_BACKEND_STORAGE){
+    try{
+      const r = await window.storage.list('session:');
+      if(r && r.keys){
+        for(const k of r.keys){
+          try{ const v = await window.storage.get(k); if(v) merged[k.replace('session:','')] = JSON.parse(v.value); }
+          catch(e){}
+        }
+      }
+    }catch(e){}
+  }
+  // in-memory entries take precedence — they're the most recent, even if the backend never received them
+  Object.keys(memorySessions).forEach(key=>{ merged[key] = memorySessions[key]; });
+  const out = Object.keys(merged).map(key=> ({key, data: merged[key]}));
+  out.sort((a,b)=> b.key.localeCompare(a.key));
+  return out;
+}
+
+function renderWeekStrip(){
+  const strip = document.getElementById('weekStrip');
+  strip.innerHTML = '';
+  const todayKey = fmtKey(new Date());
+  weekDates.forEach(d=>{
+    const key = fmtKey(d);
+    const cell = document.createElement('div');
+    cell.className = 'day-cell' + (key===todayKey ? ' today':'') + (entriesCache[key] ? ' logged':'');
+    cell.innerHTML = `<div class="d">${fmtShort(d)}</div><div class="mark">${entriesCache[key] ? '✓' : '·'}</div>`;
+    cell.onclick = ()=>{ document.getElementById('dayPicker').value = key; loadIntoForm(key); };
+    strip.appendChild(cell);
+  });
+  document.getElementById('weekRange').textContent = fmtLong(weekDates[0]) + '  –  ' + fmtLong(weekDates[6]);
+}
+
+function populateDayPicker(){
+  const picker = document.getElementById('dayPicker');
+  picker.innerHTML = '';
+  weekDates.forEach(d=>{
+    const key = fmtKey(d);
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = fmtLong(d) + ' — plan: ' + (PLAN[fmtShort(d)] || 'Rest');
+    picker.appendChild(opt);
+  });
+  const todayKey = fmtKey(new Date());
+  if(weekDates.some(d=>fmtKey(d)===todayKey)) picker.value = todayKey;
+}
+
+function setChip(val){
+  selectedType = val;
+  document.querySelectorAll('#typeChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.val === val));
+  const isLiftDay = (val === 'Lift' || val === 'Lift + Intervals');
+  document.getElementById('splitField').style.display = isLiftDay ? 'block' : 'none';
+  document.getElementById('hiitSection').style.display = (val === 'Lift + Intervals') ? 'block' : 'none';
+  const exSection = document.getElementById('exSection');
+  if(!isLiftDay){
+    exSection.style.display = 'none';
+    selectedSplit = null;
+    document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.remove('active'));
+  } else if(selectedSplit){
+    exSection.style.display = 'block';
+    renderExerciseList(null);
+  } else {
+    exSection.style.display = 'none';
+  }
+}
+
+function setSplitMode(mode){
+  splitMode = mode;
+  document.querySelectorAll('#modeChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.mode === mode));
+
+  const lowerA = document.querySelector('#splitChips .chip[data-split="Lower A"]');
+  const lowerB = document.querySelector('#splitChips .chip[data-split="Lower B"]');
+  const legs = document.querySelector('#splitChips .chip[data-split="Legs"]');
+
+  if(mode === '3'){
+    lowerA.style.display = 'none';
+    lowerB.style.display = 'none';
+    legs.style.display = '';
+    if(selectedSplit === 'Lower A' || selectedSplit === 'Lower B'){ selectedSplit = null; }
+  } else {
+    lowerA.style.display = '';
+    lowerB.style.display = '';
+    legs.style.display = 'none';
+    if(selectedSplit === 'Legs'){ selectedSplit = null; }
+  }
+  document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.split === selectedSplit));
+  if(!selectedSplit){ document.getElementById('exSection').style.display = 'none'; }
+}
+
+function setSplit(val){
+  selectedSplit = val;
+  document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.toggle('active', c.dataset.split === val));
+  document.getElementById('exSection').style.display = 'block';
+  renderExerciseList(null);
+}
+
+function renderExerciseList(savedExercises){
+  const list = document.getElementById('exList');
+  list.innerHTML = '';
+  try{
+    let filtered;
+    if(selectedSplit === 'Legs'){
+      filtered = DEFAULT_EXERCISES.filter(e=> e.day === 'Lower A' || e.day === 'Lower B');
+    } else if(selectedSplit){
+      filtered = DEFAULT_EXERCISES.filter(e=> e.day === selectedSplit);
+    } else {
+      filtered = DEFAULT_EXERCISES;
+    }
+    if(filtered.length === 0){
+      list.innerHTML = '<div class="empty">No exercises found for this split day</div>';
+      return;
+    }
+    filtered.forEach(def=>{
+      try{
+        const base = baseline[def.name] || {weight:def.weight, increment:def.increment};
+        const prior = savedExercises ? savedExercises.find(x=>x.name===def.name) : null;
+        const card = document.createElement('div');
+        card.className = 'ex-card';
+        card.dataset.name = def.name;
+        card.dataset.increment = base.increment != null ? base.increment : (def.increment || 2.5);
+        card.dataset.rest = def.rest || 90;
+        const weightVal = prior ? prior.weight : base.weight;
+        const reps = prior ? prior.reps : ['','',''];
+    card.innerHTML = `
+      <div class="ex-top">
+        <div>
+          <div class="ex-name">${def.name}</div>
+          <div class="ex-target">${base.weight ? 'Target: 3 x 12 @ ' + base.weight + 'kg' : 'No baseline yet — log a starting weight'}</div>
+        </div>
+        <a class="ex-demo" href="${demoUrl(def.query)}" target="_blank" rel="noopener">Demo</a>
+      </div>
+      <div class="ex-inputs">
+        <div>
+          <label class="mini">kg</label>
+          <input type="number" step="0.5" class="w-input" value="${weightVal || ''}" placeholder="kg">
+        </div>
+        <div>
+          <label class="mini">Set 1</label>
+          <input type="number" class="r-input" data-i="0" value="${reps[0]||''}" placeholder="12">
+        </div>
+        <div>
+          <label class="mini">Set 2</label>
+          <input type="number" class="r-input" data-i="1" value="${reps[1]||''}" placeholder="12">
+        </div>
+        <div>
+          <label class="mini">Set 3</label>
+          <input type="number" class="r-input" data-i="2" value="${reps[2]||''}" placeholder="12">
+        </div>
+      </div>
+      <div class="rest-timer">
+        <div>
+          <div class="timer-label">Rest</div>
+          <div class="timer-display">${formatTime(def.rest || 90)}</div>
+        </div>
+        <button type="button" class="timer-reset">Stop</button>
+      </div>
+      <div class="ex-flag"></div>
+    `;
+        list.appendChild(card);
+        const repInputs = card.querySelectorAll('.r-input');
+        repInputs.forEach((inp, idx)=>{
+          inp.addEventListener('change', ()=>{
+            if(inp.value !== '' && idx < 2){
+              startRestTimer(card);
+            }
+          });
+        });
+        const stopBtn = card.querySelector('.timer-reset');
+        stopBtn.addEventListener('click', ()=> stopRestTimer(card));
+      }catch(cardErr){
+        console.error('Error rendering exercise card', def && def.name, cardErr);
+      }
+    });
+  }catch(err){
+    console.error('Error rendering exercise list', err);
+    list.innerHTML = '<div class="empty">Could not load exercises — try switching split day or reloading</div>';
+  }
+}
+
+function formatTime(totalSeconds){
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+const activeTimers = new WeakMap();
+
+function startRestTimer(card){
+  stopRestTimer(card);
+  const restSeconds = parseInt(card.dataset.rest) || 90;
+  let remaining = restSeconds;
+  const timerEl = card.querySelector('.rest-timer');
+  const displayEl = card.querySelector('.timer-display');
+  timerEl.classList.remove('done');
+  timerEl.classList.add('active');
+  displayEl.textContent = formatTime(remaining);
+  const intervalId = setInterval(()=>{
+    remaining -= 1;
+    if(remaining <= 0){
+      displayEl.textContent = '0:00';
+      timerEl.classList.add('done');
+      clearInterval(intervalId);
+      activeTimers.delete(card);
+      if(navigator.vibrate){ try{ navigator.vibrate([200,100,200]); }catch(e){} }
+    } else {
+      displayEl.textContent = formatTime(remaining);
+    }
+  }, 1000);
+  activeTimers.set(card, intervalId);
+}
+
+function stopRestTimer(card){
+  const existing = activeTimers.get(card);
+  if(existing){ clearInterval(existing); activeTimers.delete(card); }
+  const timerEl = card.querySelector('.rest-timer');
+  if(timerEl){ timerEl.classList.remove('active'); timerEl.classList.remove('done'); }
+}
+
+async function loadIntoForm(dateKey){
+  const entry = await loadEntry(dateKey);
+  if(entry){
+    setChip(entry.type || null);
+    if(entry.splitDay){ setSplit(entry.splitDay); }
+    document.getElementById('rpe').value = entry.rpe || '';
+    document.getElementById('sleep').value = entry.sleep || '';
+    document.getElementById('notes').value = entry.notes || '';
+    document.getElementById('bodyWeight').value = entry.bodyWeight || '';
+    if(entry.hiit){
+      document.getElementById('hiitMachine').value = entry.hiit.machine || '';
+      document.getElementById('hiitRounds').value = entry.hiit.rounds || '';
+      document.getElementById('hiitWork').value = entry.hiit.work || '';
+      document.getElementById('hiitRest').value = entry.hiit.rest || '';
+      document.getElementById('hiitEffort').value = entry.hiit.effort || '';
+    }
+    if(entry.exercises && entry.splitDay) renderExerciseList(entry.exercises);
+  } else {
+    const dayShort = fmtShort(new Date(dateKey));
+    setChip(PLAN[dayShort] || null);
+    selectedSplit = null;
+    document.querySelectorAll('#splitChips .chip').forEach(c=> c.classList.remove('active'));
+    document.getElementById('rpe').value = '';
+    document.getElementById('sleep').value = '';
+    document.getElementById('notes').value = '';
+    document.getElementById('bodyWeight').value = '';
+    document.getElementById('hiitMachine').value = '';
+    document.getElementById('hiitRounds').value = '';
+    document.getElementById('hiitWork').value = '';
+    document.getElementById('hiitRest').value = '';
+    document.getElementById('hiitEffort').value = '';
+  }
+}
+
+async function renderHistory(){
+  const all = await listAllEntries();
+  const list = document.getElementById('historyList');
+  if(all.length === 0){ list.innerHTML = '<div class="empty">No sessions logged yet</div>'; return; }
+  list.innerHTML = '';
+  all.slice(0,14).forEach(({key, data})=>{
+    const d = new Date(key);
+    const row = document.createElement('div');
+    row.className = 'entry';
+    let exSummary = '';
+    if(data.exercises && data.exercises.length){
+      exSummary = '<div class="entry-ex">' + data.exercises
+        .filter(x=> x.reps && x.reps.some(r=>r!==''))
+        .map(x=>{
+          const repsStr = x.reps.map(r=>r||'-').join(',');
+          const tag = x.progressed ? ' <span class="up-tag">↑ up next</span>' : '';
+          return `${x.name}: ${x.weight}kg × ${repsStr}${tag}`;
+        }).join('<br>') + '</div>';
+    }
+    let hiitSummary = '';
+    if(data.hiit && (data.hiit.machine || data.hiit.rounds)){
+      const h = data.hiit;
+      hiitSummary = `<div class="entry-ex">Intervals: ${h.machine || '—'} · ${h.rounds || '?'} rounds · ${h.work || '20'}s/${h.rest || '40'}s${h.effort ? ' · ' + h.effort : ''}</div>`;
+    }
+    row.innerHTML = `
+      <div class="entry-head">
+        <div>
+          <div class="entry-date">${fmtLong(d)}${data.bodyWeight ? ' · ' + data.bodyWeight + 'kg' : ''}</div>
+          <div class="entry-type">${data.type || '—'}${data.splitDay ? ' · ' + data.splitDay : ''}${data.rpe ? ' · ' + data.rpe : ''}${data.sleep ? ' · sleep ' + data.sleep : ''}</div>
+        </div>
+        <button class="entry-del" data-key="${key}">Del</button>
+      </div>
+      ${data.notes ? `<div class="entry-note">${escapeHtml(data.notes)}</div>` : ''}
+      ${hiitSummary}
+      ${exSummary}
+    `;
+    list.appendChild(row);
+  });
+  document.querySelectorAll('.entry-del').forEach(btn=>{
+    btn.onclick = async ()=>{
+      await deleteEntry(btn.dataset.key);
+      delete entriesCache[btn.dataset.key];
+      renderWeekStrip();
+      renderHistory();
+    };
+  });
+}
+
+document.querySelectorAll('#typeChips .chip').forEach(chip=>{ chip.onclick = ()=> setChip(chip.dataset.val); });
+document.querySelectorAll('#splitChips .chip').forEach(chip=>{ chip.onclick = ()=> setSplit(chip.dataset.split); });
+document.querySelectorAll('#modeChips .chip').forEach(chip=>{ chip.onclick = ()=> setSplitMode(chip.dataset.mode); });
+setSplitMode(splitMode);
+
+document.getElementById('logForm').onsubmit = async (e)=>{
+  e.preventDefault();
+  const dateKey = document.getElementById('dayPicker').value;
+  const btn = document.getElementById('saveBtn');
+  const status = document.getElementById('status');
+  if(!selectedType){ status.textContent = 'Pick a session type first'; return; }
+  const isLiftDay = (selectedType === 'Lift' || selectedType === 'Lift + Intervals');
+  if(isLiftDay && !selectedSplit){ status.textContent = 'Pick a split day first'; return; }
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+
+  let exercises = [];
+  if(isLiftDay){
+    document.querySelectorAll('.ex-card').forEach(card=>{
+      const name = card.dataset.name;
+      const increment = parseFloat(card.dataset.increment) || 2.5;
+      const weight = parseFloat(card.querySelector('.w-input').value) || 0;
+      const reps = Array.from(card.querySelectorAll('.r-input')).map(i=> i.value);
+      const repsNum = reps.map(r=> r==='' ? null : parseInt(r));
+      const hasData = repsNum.some(r=> r !== null);
+      let progressed = false;
+      const flagEl = card.querySelector('.ex-flag');
+      flagEl.className = 'ex-flag';
+      if(hasData && repsNum.every(r=> r !== null && r >= 12)){
+        progressed = true;
+        const newWeight = weight + increment;
+        baseline[name] = {weight:newWeight, increment};
+        flagEl.textContent = `Nailed it — moving up to ${newWeight}kg next session`;
+        flagEl.classList.add('up');
+      } else if(hasData){
+        baseline[name] = {weight:weight, increment};
+        flagEl.textContent = `Stay at ${weight}kg next time, keep chasing 12s`;
+        flagEl.classList.add('hold');
+      } else if(weight){
+        baseline[name] = {weight:weight, increment};
+      }
+      if(hasData){ exercises.push({name, weight, reps, progressed}); }
+    });
+    let baselineSaveFailed = false;
+    try{
+      await saveBaseline();
+    }catch(baseErr){
+      console.error('Baseline save failed', baseErr);
+      baselineSaveFailed = true;
+    }
+  }
+
+  const hiit = (selectedType === 'Lift + Intervals') ? {
+    machine: document.getElementById('hiitMachine').value,
+    rounds: document.getElementById('hiitRounds').value,
+    work: document.getElementById('hiitWork').value,
+    rest: document.getElementById('hiitRest').value,
+    effort: document.getElementById('hiitEffort').value
+  } : null;
+
+  const data = {
+    type: selectedType,
+    splitDay: selectedSplit,
+    bodyWeight: document.getElementById('bodyWeight').value,
+    rpe: document.getElementById('rpe').value,
+    sleep: document.getElementById('sleep').value,
+    notes: document.getElementById('notes').value,
+    exercises: exercises,
+    hiit: hiit,
+    savedAt: new Date().toISOString()
+  };
+  // commit to memory so the app works normally within this session
+  memorySessions[dateKey] = data;
+  entriesCache[dateKey] = true;
+  renderWeekStrip();
+  await renderHistory();
+
+  // the file is the real save now — auto-download an updated backup every time
+  try{
+    await exportBackup(true);
+    status.textContent = 'Saved to file — check Downloads/Files app';
+  }catch(err){
+    console.error('File export failed', err);
+    status.textContent = 'Could not create the file — try Export Backup manually below';
+  }
+  btn.disabled = false;
+  btn.textContent = 'Save Session';
+  setTimeout(()=>{ status.textContent=''; }, 8000);
+};
+
+function copySessionAsText(dateKey, data){
+  const lines = [];
+  lines.push(`Training log — ${dateKey}`);
+  lines.push(`Type: ${data.type || '-'}${data.splitDay ? ' (' + data.splitDay + ')' : ''}`);
+  if(data.bodyWeight) lines.push(`Weight: ${data.bodyWeight}kg`);
+  if(data.rpe) lines.push(`Felt: ${data.rpe}`);
+  if(data.sleep) lines.push(`Sleep: ${data.sleep}`);
+  if(data.exercises && data.exercises.length){
+    lines.push('Exercises:');
+    data.exercises.forEach(x=>{
+      lines.push(`  ${x.name}: ${x.weight}kg × ${x.reps.map(r=>r||'-').join(',')}${x.progressed ? ' (moving up)' : ''}`);
+    });
+  }
+  if(data.hiit && (data.hiit.machine || data.hiit.rounds)){
+    lines.push(`Intervals: ${data.hiit.machine || '-'} · ${data.hiit.rounds || '?'} rounds · ${data.hiit.work||'20'}s/${data.hiit.rest||'40'}s${data.hiit.effort ? ' · ' + data.hiit.effort : ''}`);
+  }
+  if(data.notes) lines.push(`Notes: ${data.notes}`);
+  const text = lines.join('\n');
+  const btn = document.getElementById('copyFallbackBtn');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>{
+      btn.textContent = 'Copied ✓ — paste into Notes now';
+      setTimeout(()=>{ btn.textContent = 'Copy Session as Text (backup)'; }, 4000);
+    }).catch(()=>{
+      showFallbackText(text);
+    });
+  } else {
+    showFallbackText(text);
+  }
+}
+
+function showFallbackText(text){
+  const box = document.getElementById('fallbackBackup');
+  let pre = document.getElementById('fallbackText');
+  if(!pre){
+    pre = document.createElement('textarea');
+    pre.id = 'fallbackText';
+    pre.style.width = '100%';
+    pre.style.marginTop = '8px';
+    pre.style.minHeight = '120px';
+    pre.style.fontFamily = 'var(--font-mono)';
+    pre.style.fontSize = '11px';
+    pre.readOnly = true;
+    box.appendChild(pre);
+  }
+  pre.value = text;
+  pre.style.display = 'block';
+  pre.focus();
+  pre.select();
+}
+
+function generateBackupKey(){
+  return Math.random().toString(36).slice(2,6).toUpperCase();
+}
+
+async function exportBackup(quiet){
+  const exStatus = document.getElementById('exportStatus');
+  try{
+    // gather everything from memory — the backend is disabled, memory is the source of truth
+    const allEntries = await listAllEntries();
+    const payload = {
+      backupKey: generateBackupKey(),
+      exportedAt: new Date().toISOString(),
+      baseline: baseline,
+      sessions: {}
+    };
+    allEntries.forEach(({key, data})=>{ payload.sessions[key] = data; });
+
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const dateStr = new Date().toISOString().slice(0,10);
+    const filename = `training-log-backup-${dateStr}-${payload.backupKey}.json`;
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=> URL.revokeObjectURL(url), 2000);
+
+    if(!quiet) exStatus.textContent = `Saved ${filename} — key ${payload.backupKey}. Check your Downloads/Files app.`;
+  }catch(e){
+    console.error('Export failed', e);
+    if(!quiet) exStatus.textContent = 'Export failed — try again';
+    throw e;
+  }
+}
+
+function importBackup(file){
+  const exStatus = document.getElementById('exportStatus');
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    try{
+      const payload = JSON.parse(e.target.result);
+      if(!payload.sessions){ throw new Error('Not a valid backup file'); }
+
+      // merge baseline: imported values win for anything present
+      if(payload.baseline){
+        Object.keys(payload.baseline).forEach(name=>{ baseline[name] = payload.baseline[name]; });
+      }
+      // merge sessions into memory — always available regardless of backend state
+      Object.keys(payload.sessions).forEach(key=>{
+        memorySessions[key] = payload.sessions[key];
+        entriesCache[key] = true;
+      });
+
+      renderWeekStrip();
+      await renderHistory();
+      const todayKey = fmtKey(new Date());
+      await loadIntoForm(todayKey);
+
+      exStatus.textContent = `Restored from backup (key ${payload.backupKey || '?'}, ${Object.keys(payload.sessions).length} sessions). Attempting to sync to storage in background...`;
+
+      // best-effort background sync — doesn't block the UI, ignore failures silently
+      saveBaseline().catch(()=>{});
+      Object.keys(payload.sessions).forEach(key=>{
+        saveEntry(key, payload.sessions[key]).catch(()=>{});
+      });
+    }catch(err){
+      console.error('Import failed', err);
+      exStatus.textContent = 'Could not read that file — make sure it\'s a training log backup';
+    }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('exportBtn').addEventListener('click', exportBackup);
+document.getElementById('importBtn').addEventListener('click', ()=>{
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(file) importBackup(file);
+  e.target.value = '';
+});
+
+async function init(){
+  renderPhaseBanner();
+  await loadBaseline();
+  populateDayPicker();
+  for(const d of weekDates){
+    const key = fmtKey(d);
+    const entry = await loadEntry(key);
+    if(entry) entriesCache[key] = true;
+  }
+  renderWeekStrip();
+  const todayKey = fmtKey(new Date());
+  await loadIntoForm(todayKey);
+  await renderHistory();
+}
+init();
+</script>
+</body>
+</html>
