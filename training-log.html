@@ -163,6 +163,30 @@
       <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
     </div>
     <div id="exportStatus" style="font-size:10px; color:#8a8672; text-align:center; margin-top:6px; min-height:14px;"></div>
+
+    <details style="margin-top:10px;">
+      <summary style="font-size:10px; letter-spacing:0.05em; text-transform:uppercase; color:#8a8672; cursor:pointer;">Add Custom Exercise</summary>
+      <div style="margin-top:8px; padding:10px; background:#fff; border:1px solid var(--rule); border-radius:2px;">
+        <div style="font-size:10px; color:#8a8672; margin-bottom:8px; line-height:1.5;">Stored in this session only — included automatically in Export Backup, so Import Backup restores your custom exercises too.</div>
+        <input type="text" id="newExName" placeholder="Exercise name" style="margin-bottom:6px;">
+        <div class="row2" style="margin-bottom:6px;">
+          <select id="newExDay">
+            <option value="Upper A">Upper A</option>
+            <option value="Upper B">Upper B</option>
+            <option value="Lower A">Lower A</option>
+            <option value="Lower B">Lower B</option>
+          </select>
+          <input type="number" id="newExRest" placeholder="Rest (sec), default 90">
+        </div>
+        <div class="row2" style="margin-bottom:6px;">
+          <input type="number" step="0.5" id="newExWeight" placeholder="Starting weight (kg)">
+          <input type="number" step="0.5" id="newExIncrement" placeholder="Weight jump, default 2.5">
+        </div>
+        <button type="button" id="addExBtn" style="width:100%; font-family:var(--font-display); font-weight:600; font-size:11px; letter-spacing:0.05em; text-transform:uppercase; padding:9px; background:var(--ink); color:var(--paper); border:none; border-radius:2px; cursor:pointer;">Add Exercise</button>
+        <div id="addExStatus" style="font-size:10px; color:#8a8672; text-align:center; margin-top:8px; min-height:14px;"></div>
+        <div id="customExList" style="margin-top:8px;"></div>
+      </div>
+    </details>
   </header>
 
   <div class="week-strip" id="weekStrip"></div>
@@ -308,33 +332,39 @@ const PLAN = {
 };
 
 const DEFAULT_EXERCISES = [
-  {name:'Shoulder Press', weight:23, increment:2.5, query:'shoulder press machine form', day:'Upper A', rest:90},
-  {name:'Lateral Raise', weight:0, increment:1, query:'lateral raise cable or dumbbell form', day:'Upper A', rest:60},
-  {name:'Lat Pulldown', weight:60, increment:2.5, query:'lat pulldown proper form', day:'Upper A', rest:90},
-  {name:'Face Pull', weight:0, increment:2.5, query:'face pull cable form', day:'Upper A', rest:60},
-  {name:'Bicep Curl', weight:30, increment:2.5, query:'cable bicep curl form', day:'Upper A', rest:60},
-  {name:'Overhead Tricep Extension', weight:0, increment:2.5, query:'overhead tricep extension cable form', day:'Upper A', rest:60},
+  {name:'Shoulder Press', weight:23, increment:2.5, query:'shoulder press machine form', day:'Upper A', rest:90, alts:["Dumbbell Shoulder Press","Arnold Press","Smith Machine Shoulder Press"]},
+  {name:'Lateral Raise', weight:0, increment:1, query:'lateral raise cable or dumbbell form', day:'Upper A', rest:60, alts:["Cable Lateral Raise","Machine Lateral Raise","Leaning Dumbbell Lateral Raise"]},
+  {name:'Lat Pulldown', weight:60, increment:2.5, query:'lat pulldown proper form', day:'Upper A', rest:90, alts:["Assisted Pull-up Machine","Straight Arm Pulldown","Single Arm Cable Pulldown"]},
+  {name:'Face Pull', weight:0, increment:2.5, query:'face pull cable form', day:'Upper A', rest:60, alts:["Band Face Pull","Reverse Pec Deck","Rear Delt Fly Machine"]},
+  {name:'Bicep Curl', weight:30, increment:2.5, query:'cable bicep curl form', day:'Upper A', rest:60, alts:["Dumbbell Bicep Curl","EZ Bar Curl","Preacher Curl Machine"]},
+  {name:'Overhead Tricep Extension', weight:0, increment:2.5, query:'overhead tricep extension cable form', day:'Upper A', rest:60, alts:["Dumbbell Overhead Tricep Extension","Skull Crushers","Tricep Kickback"]},
 
-  {name:'Chest Press', weight:48, increment:2.5, query:'chest press machine form', day:'Upper B', rest:90},
-  {name:'Incline Chest Press', weight:0, increment:2.5, query:'incline chest press dumbbell form', day:'Upper B', rest:90},
-  {name:'Seated Row', weight:60, increment:2.5, query:'seated cable row form', day:'Upper B', rest:90},
-  {name:'Pec Deck', weight:62, increment:2.5, query:'pec deck fly machine form', day:'Upper B', rest:60},
-  {name:'Tricep Extension', weight:48, increment:2.5, query:'tricep pushdown form', day:'Upper B', rest:60},
-  {name:'Hammer Curl', weight:0, increment:2.5, query:'hammer curl dumbbell form', day:'Upper B', rest:60},
+  {name:'Chest Press', weight:48, increment:2.5, query:'chest press machine form', day:'Upper B', rest:90, alts:["Dumbbell Bench Press","Smith Machine Bench Press","Push-ups"]},
+  {name:'Incline Chest Press', weight:0, increment:2.5, query:'incline chest press dumbbell form', day:'Upper B', rest:90, alts:["Incline Dumbbell Press","Incline Smith Machine Press","Low to High Cable Fly"]},
+  {name:'Seated Row', weight:60, increment:2.5, query:'seated cable row form', day:'Upper B', rest:90, alts:["Chest Supported Row Machine","Dumbbell Row","T-Bar Row"]},
+  {name:'Pec Deck', weight:62, increment:2.5, query:'pec deck fly machine form', day:'Upper B', rest:60, alts:["Cable Crossover","Dumbbell Fly","Push-ups"]},
+  {name:'Tricep Extension', weight:48, increment:2.5, query:'tricep pushdown form', day:'Upper B', rest:60, alts:["Overhead Cable Tricep Extension","Dumbbell Tricep Kickback","Close Grip Push-up"]},
+  {name:'Hammer Curl', weight:0, increment:2.5, query:'hammer curl dumbbell form', day:'Upper B', rest:60, alts:["Cable Hammer Curl","Rope Hammer Curl","Cross Body Hammer Curl"]},
 
-  {name:'Leg Press (Left)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
-  {name:'Leg Press (Right)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120},
-  {name:'Leg Extension', weight:55, increment:5, query:'leg extension machine form', day:'Lower A', rest:60},
-  {name:'Walking Lunges', weight:0, increment:2.5, query:'dumbbell walking lunges form', day:'Lower A', rest:90},
-  {name:'Hip Thrust', weight:0, increment:5, query:'hip thrust machine form', day:'Lower A', rest:90},
-  {name:'Ab Crunch Machine', weight:0, increment:5, query:'ab crunch machine form', day:'Lower A', rest:60},
+  {name:'Leg Press (Left)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120, alts:["Bulgarian Split Squat","Walking Lunge","Step-Up"]},
+  {name:'Leg Press (Right)', weight:103, increment:5, query:'single leg press machine form', day:'Lower A', rest:120, alts:["Bulgarian Split Squat","Walking Lunge","Step-Up"]},
+  {name:'Leg Extension', weight:55, increment:5, query:'leg extension machine form', day:'Lower A', rest:60, alts:["Sissy Squat","Wall Sit","Split Squat"]},
+  {name:'Walking Lunges', weight:0, increment:2.5, query:'dumbbell walking lunges form', day:'Lower A', rest:90, alts:["Bulgarian Split Squat","Step-Ups","Goblet Squat"]},
+  {name:'Dumbbell Romanian Deadlift', weight:0, increment:2.5, query:'dumbbell romanian deadlift form', day:'Lower A', rest:90, alts:["Cable Pull-Through","Kettlebell Swing","Single-Leg Romanian Deadlift"]},
+  {name:'Ab Crunch Machine', weight:0, increment:5, query:'ab crunch machine form', day:'Lower A', rest:60, alts:["Cable Crunch","Hanging Leg Raise","Plank"]},
 
-  {name:'Leg Curl', weight:48, increment:2.5, query:'seated leg curl machine form', day:'Lower B', rest:60},
-  {name:'Calf Press', weight:62, increment:5, query:'calf press machine form', day:'Lower B', rest:60},
-  {name:'Glute Kickback', weight:0, increment:5, query:'glute kickback machine form', day:'Lower B', rest:60},
-  {name:'Hip Abduction', weight:0, increment:5, query:'hip abduction machine form', day:'Lower B', rest:60},
-  {name:'Ab Crunch Machine (B)', weight:0, increment:5, query:'ab crunch machine form', day:'Lower B', rest:60}
+  {name:'Leg Curl', weight:48, increment:2.5, query:'seated leg curl machine form', day:'Lower B', rest:60, alts:["Nordic Curl","Stability Ball Hamstring Curl","Romanian Deadlift"]},
+  {name:'Calf Press', weight:62, increment:5, query:'calf press machine form', day:'Lower B', rest:60, alts:["Standing Calf Raise Machine","Seated Calf Raise","Smith Machine Calf Raise"]},
+  {name:'Glute Bridge', weight:0, increment:2.5, query:'glute bridge exercise form', day:'Lower B', rest:60, alts:["Bodyweight Donkey Kick","Step-Up","Single-Leg Glute Bridge"]},
+  {name:'Hip Abduction', weight:0, increment:5, query:'hip abduction machine form', day:'Lower B', rest:60, alts:["Banded Lateral Walk","Cable Hip Abduction","Side-Lying Leg Raise"]},
+  {name:'Hip Adduction', weight:0, increment:5, query:'hip adduction machine form', day:'Lower B', rest:60, alts:["Cable Hip Adduction","Sumo Squat","Copenhagen Plank"]},
+  {name:'Ab Crunch Machine (B)', weight:0, increment:5, query:'ab crunch machine form', day:'Lower B', rest:60, alts:["Bicycle Crunch","Cable Crunch","Sit-up"]}
 ];
+
+let customExercises = []; // in-memory only here — included in Export Backup / Import Backup files
+function getAllExercises(){
+  return DEFAULT_EXERCISES.concat(customExercises);
+}
 
 const PROGRAM_START = new Date('2026-08-17T00:00:00'); // Monday program start
 
@@ -399,7 +429,7 @@ const USE_BACKEND_STORAGE = false; // backend is down — running on file-based 
 async function loadBaseline(){
   if(!USE_BACKEND_STORAGE){
     baseline = {};
-    DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+    getAllExercises().forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
     return;
   }
   try{
@@ -407,12 +437,12 @@ async function loadBaseline(){
     if(r){ baseline = JSON.parse(r.value); }
     else{
       baseline = {};
-      DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+      getAllExercises().forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
       await window.storage.set('baseline-weights', JSON.stringify(baseline));
     }
   }catch(e){
     baseline = {};
-    DEFAULT_EXERCISES.forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
+    getAllExercises().forEach(e=> baseline[e.name] = {weight:e.weight, increment:e.increment});
   }
 }
 async function withRetries(fn, attempts=4){
@@ -437,20 +467,31 @@ async function saveBaseline(){
   await withRetries(()=> window.storage.set('baseline-weights', JSON.stringify(baseline)));
 }
 
-async function loadEntry(dateKey){
-  if(memorySessions[dateKey]) return memorySessions[dateKey];
+// Session key = date + a suffix identifying which session (split day, or Rest/Missed type).
+// This lets multiple sessions share one date — e.g. Upper A and Upper B both on a Saturday.
+function sessionSuffix(){
+  const isLiftDay = (selectedType === 'Lift' || selectedType === 'Lift + Intervals');
+  return isLiftDay ? (selectedSplit || 'Lift') : (selectedType || 'Entry');
+}
+function sessionKey(dateKey, suffix){
+  return dateKey + '::' + suffix;
+}
+
+async function loadEntry(compositeKey){
+  if(memorySessions[compositeKey]) return memorySessions[compositeKey];
   if(!USE_BACKEND_STORAGE) return null;
-  try{ const r = await window.storage.get('session:'+dateKey); return r ? JSON.parse(r.value) : null; }
+  try{ const r = await window.storage.get('session:'+compositeKey); return r ? JSON.parse(r.value) : null; }
   catch(e){ return null; }
 }
-async function saveEntry(dateKey, data){
+async function saveEntry(compositeKey, data){
+  memorySessions[compositeKey] = data;
   if(!USE_BACKEND_STORAGE) return;
-  await withRetries(()=> window.storage.set('session:'+dateKey, JSON.stringify(data)));
+  await withRetries(()=> window.storage.set('session:'+compositeKey, JSON.stringify(data)));
 }
-async function deleteEntry(dateKey){
-  delete memorySessions[dateKey];
+async function deleteEntry(compositeKey){
+  delete memorySessions[compositeKey];
   if(!USE_BACKEND_STORAGE) return;
-  try{ await window.storage.delete('session:'+dateKey); }catch(e){}
+  try{ await window.storage.delete('session:'+compositeKey); }catch(e){}
 }
 async function listAllEntries(){
   const merged = {};
@@ -467,9 +508,22 @@ async function listAllEntries(){
   }
   // in-memory entries take precedence — they're the most recent, even if the backend never received them
   Object.keys(memorySessions).forEach(key=>{ merged[key] = memorySessions[key]; });
-  const out = Object.keys(merged).map(key=> ({key, data: merged[key]}));
+  const out = Object.keys(merged).map(key=> ({key, date: key.split('::')[0], data: merged[key]}));
   out.sort((a,b)=> b.key.localeCompare(a.key));
   return out;
+}
+
+// Bodyweight is one measurement per day, independent of how many sessions happen that day.
+async function loadBodyWeight(dateKey){
+  if(memoryWeights[dateKey] !== undefined) return memoryWeights[dateKey];
+  if(!USE_BACKEND_STORAGE) return null;
+  try{ const r = await window.storage.get('weight:'+dateKey); return r ? r.value : null; }
+  catch(e){ return null; }
+}
+async function saveBodyWeight(dateKey, value){
+  memoryWeights[dateKey] = value;
+  if(!USE_BACKEND_STORAGE) return;
+  try{ await withRetries(()=> window.storage.set('weight:'+dateKey, value)); }catch(e){}
 }
 
 function renderWeekStrip(){
@@ -550,15 +604,15 @@ function setSplit(val){
   renderExerciseList(null);
 }
 
-function renderExerciseList(savedExercises){
+async function renderExerciseList(savedExercises){
   const list = document.getElementById('exList');
   list.innerHTML = '';
   try{
     let filtered;
     if(selectedSplit === 'Legs'){
-      filtered = DEFAULT_EXERCISES.filter(e=> e.day === 'Lower A' || e.day === 'Lower B');
+      filtered = getAllExercises().filter(e=> e.day === 'Lower A' || e.day === 'Lower B');
     } else if(selectedSplit){
-      filtered = DEFAULT_EXERCISES.filter(e=> e.day === selectedSplit);
+      filtered = getAllExercises().filter(e=> e.day === selectedSplit);
     } else {
       filtered = DEFAULT_EXERCISES;
     }
@@ -566,10 +620,21 @@ function renderExerciseList(savedExercises){
       list.innerHTML = '<div class="empty">No exercises found for this split day</div>';
       return;
     }
+    const allEntries = await listAllEntries();
+    const lastPerf = {};
+    allEntries.forEach(({data})=>{
+      if(!data.exercises) return;
+      data.exercises.forEach(x=>{
+        if(!lastPerf[x.name] && x.reps && x.reps.some(r=> r !== '')){
+          lastPerf[x.name] = {weight: x.weight, reps: x.reps};
+        }
+      });
+    });
     filtered.forEach(def=>{
       try{
         const base = baseline[def.name] || {weight:def.weight, increment:def.increment};
         const prior = savedExercises ? savedExercises.find(x=>x.name===def.name) : null;
+        const last = lastPerf[def.name];
         const card = document.createElement('div');
         card.className = 'ex-card';
         card.dataset.name = def.name;
@@ -577,14 +642,21 @@ function renderExerciseList(savedExercises){
         card.dataset.rest = def.rest || 90;
         const weightVal = prior ? prior.weight : base.weight;
         const reps = prior ? prior.reps : ['','',''];
+        const repPlaceholders = last ? last.reps.map(r=> r || '12') : ['12','12','12'];
     card.innerHTML = `
       <div class="ex-top">
         <div>
           <div class="ex-name">${def.name}</div>
           <div class="ex-target">${base.weight ? 'Target: 3 x 12 @ ' + base.weight + 'kg' : 'No baseline yet — log a starting weight'}</div>
+          ${last ? `<div style="font-size:10px; color:#8a8672; margin-top:2px;">Last time: ${last.weight}kg × ${last.reps.map(r=>r||'-').join(', ')}</div>` : ''}
         </div>
         <a class="ex-demo" href="${demoUrl(def.query)}" target="_blank" rel="noopener">Demo</a>
       </div>
+      ${def.alts && def.alts.length ? `
+      <div style="font-size:10px; color:#8a8672; margin-bottom:8px; line-height:1.6;">
+        Machine busy? Try:
+        ${def.alts.map(alt=> `<a href="${demoUrl(alt + ' exercise form')}" target="_blank" rel="noopener" style="color:var(--amber); text-decoration:none; border-bottom:1px dotted var(--amber);">${alt}</a>`).join(' &nbsp;·&nbsp; ')}
+      </div>` : ''}
       <div class="ex-inputs">
         <div>
           <label class="mini">kg</label>
@@ -592,15 +664,15 @@ function renderExerciseList(savedExercises){
         </div>
         <div>
           <label class="mini">Set 1</label>
-          <input type="number" class="r-input" data-i="0" value="${reps[0]||''}" placeholder="12">
+          <input type="number" class="r-input" data-i="0" value="${reps[0]||''}" placeholder="${repPlaceholders[0]}">
         </div>
         <div>
           <label class="mini">Set 2</label>
-          <input type="number" class="r-input" data-i="1" value="${reps[1]||''}" placeholder="12">
+          <input type="number" class="r-input" data-i="1" value="${reps[1]||''}" placeholder="${repPlaceholders[1]}">
         </div>
         <div>
           <label class="mini">Set 3</label>
-          <input type="number" class="r-input" data-i="2" value="${reps[2]||''}" placeholder="12">
+          <input type="number" class="r-input" data-i="2" value="${reps[2]||''}" placeholder="${repPlaceholders[2]}">
         </div>
       </div>
       <div class="rest-timer">
@@ -688,7 +760,7 @@ async function loadIntoForm(dateKey){
       document.getElementById('hiitRest').value = entry.hiit.rest || '';
       document.getElementById('hiitEffort').value = entry.hiit.effort || '';
     }
-    if(entry.exercises && entry.splitDay) renderExerciseList(entry.exercises);
+    if(entry.exercises && entry.splitDay) await renderExerciseList(entry.exercises);
   } else {
     const dayShort = fmtShort(new Date(dateKey));
     setChip(PLAN[dayShort] || null);
@@ -895,6 +967,58 @@ function showFallbackText(text){
   pre.select();
 }
 
+// ---- Custom Exercises ----
+function renderCustomExerciseList(){
+  const box = document.getElementById('customExList');
+  if(customExercises.length === 0){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div style="font-size:10px; color:#8a8672; margin-bottom:4px;">Your custom exercises:</div>' +
+    customExercises.map((e, i)=> `
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; padding:6px 0; border-bottom:1px solid var(--rule);">
+        <span>${e.name} <span style="color:#8a8672;">(${e.day})</span></span>
+        <button type="button" class="delCustomEx" data-idx="${i}" style="background:none; border:none; color:var(--red); font-size:11px; cursor:pointer; font-family:var(--font-mono);">Remove</button>
+      </div>
+    `).join('');
+  document.querySelectorAll('.delCustomEx').forEach(btn=>{
+    btn.onclick = ()=>{
+      const idx = parseInt(btn.dataset.idx);
+      customExercises.splice(idx, 1);
+      renderCustomExerciseList();
+      if(selectedSplit){ renderExerciseList(null); }
+    };
+  });
+}
+
+document.getElementById('addExBtn').addEventListener('click', ()=>{
+  const status = document.getElementById('addExStatus');
+  const name = document.getElementById('newExName').value.trim();
+  const day = document.getElementById('newExDay').value;
+  const rest = parseInt(document.getElementById('newExRest').value) || 90;
+  const weight = parseFloat(document.getElementById('newExWeight').value) || 0;
+  const increment = parseFloat(document.getElementById('newExIncrement').value) || 2.5;
+
+  if(!name){ status.textContent = 'Enter a name first'; return; }
+  const existing = getAllExercises().find(e=> e.name.toLowerCase() === name.toLowerCase());
+  if(existing){ status.textContent = 'An exercise with that name already exists'; return; }
+
+  customExercises.push({
+    name, day, weight, increment, rest,
+    query: `${name} exercise form`,
+    alts: []
+  });
+
+  document.getElementById('newExName').value = '';
+  document.getElementById('newExRest').value = '';
+  document.getElementById('newExWeight').value = '';
+  document.getElementById('newExIncrement').value = '';
+
+  status.textContent = `Added "${name}" to ${day} — remember to Export Backup so it isn't lost if you close the app`;
+  renderCustomExerciseList();
+  if(!baseline[name]){ baseline[name] = {weight, increment}; }
+  if(selectedSplit === day || (selectedSplit === 'Legs' && (day === 'Lower A' || day === 'Lower B'))){
+    renderExerciseList(null);
+  }
+});
+
 function generateBackupKey(){
   return Math.random().toString(36).slice(2,6).toUpperCase();
 }
@@ -908,6 +1032,7 @@ async function exportBackup(quiet){
       backupKey: generateBackupKey(),
       exportedAt: new Date().toISOString(),
       baseline: baseline,
+      customExercises: customExercises,
       sessions: {}
     };
     allEntries.forEach(({key, data})=>{ payload.sessions[key] = data; });
@@ -945,6 +1070,13 @@ function importBackup(file){
       // merge baseline: imported values win for anything present
       if(payload.baseline){
         Object.keys(payload.baseline).forEach(name=>{ baseline[name] = payload.baseline[name]; });
+      }
+      // restore custom exercises, avoiding duplicates by name
+      if(payload.customExercises && payload.customExercises.length){
+        payload.customExercises.forEach(ex=>{
+          if(!customExercises.find(c=> c.name === ex.name)){ customExercises.push(ex); }
+        });
+        renderCustomExerciseList();
       }
       // merge sessions into memory — always available regardless of backend state
       Object.keys(payload.sessions).forEach(key=>{
